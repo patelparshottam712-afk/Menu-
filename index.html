@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurant Menu</title>
+<style>
+:root{--bg:#fff;--ink:#1f1a24;--top:#5a1f46;--gold:#f2b632}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#181219;--ink:#f4eef3}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+header{background:var(--top);color:#fff;text-align:center;padding:22px;border-bottom:6px solid var(--gold)}
+h1{margin:0}main{max-width:520px;margin:auto;padding:8px 20px 32px}
+button{background:var(--gold);color:#000;border:0;border-radius:6px;padding:8px 16px;margin-top:10px;font:inherit}
+.item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #8884}
+.item b{margin-left:auto}.dot{width:10px;height:10px;border-radius:50%;background:#2e7d32;align-self:center}
+.nonveg{background:#b3261e}.out{opacity:.45}
+</style></head><body>
+<header><h1 id="name"></h1><button id="lang">हिंदी</button></header>
+<main id="menu">Loading…</main>
+<script>
+const NAME="My Restaurant";   // restaurant ka naam
+const SHEET_URL="";           // Google Sheet ka CSV link yahan
+const SAMPLE=`category,name_en,name_hi,price,type,available
+Starters,Paneer Tikka,पनीर टिक्का,220,veg,yes
+Starters,Chicken Tikka,चिकन टिक्का,280,nonveg,yes
+Main Course,Dal Makhani,दाल मखनी,190,veg,yes
+Main Course,Butter Chicken,बटर चिकन,340,nonveg,no
+Breads,Butter Naan,बटर नान,45,veg,yes
+Drinks,Sweet Lassi,मीठी लस्सी,70,veg,yes
+`;
+let rows=[],hi=false;
+function parse(t){const out=[[""]];let q=false;
+ for(let i=0;i<t.length;i++){const c=t[i],r=out[out.length-1];
+  if(c=='"'){if(q&&t[i+1]=='"'){r[r.length-1]+='"';i++}else q=!q}
+  else if(c==','&&!q)r.push("");
+  else if(c=='\n'&&!q)out.push([""]);
+  else if(c!='\r')r[r.length-1]+=c}
+ const h=out.shift().map(x=>x.trim().toLowerCase());
+ return out.map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||"").trim()]))).filter(o=>o.name_en)}
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function draw(){const g={};rows.forEach(r=>(g[r.category]??=[]).push(r));
+ menu.innerHTML=Object.entries(g).map(([c,l])=>`<h2>${esc(c)}</h2>`+l.map(r=>{const out=r.available.toLowerCase()=="no";
+ return `<div class="item${out?" out":""}"><span class="dot ${r.type.toLowerCase()=="nonveg"?"nonveg":""}"></span><span>${esc(hi&&r.name_hi||r.name_en)}${out?" (sold out)":""}</span><b>₹${esc(r.price)}</b></div>`}).join("")).join("")}
+const menu=document.getElementById("menu");
+document.getElementById("name").textContent=NAME;
+document.getElementById("lang").onclick=e=>{hi=!hi;e.target.textContent=hi?"English":"हिंदी";draw()};
+(async()=>{try{if(SHEET_URL){const r=await fetch(SHEET_URL);if(!r.ok)throw 0;rows=parse(await r.text())}else rows=parse(SAMPLE);draw()}
+catch(e){menu.textContent="Menu load nahi hua. Internet check karke page dobara kholein."}})();
+</script></body></html>
